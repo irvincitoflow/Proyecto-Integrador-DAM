@@ -1,4 +1,4 @@
-package mx.edu.utez.proyectointegrador.ui.screens
+    package mx.edu.utez.proyectointegrador.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +58,8 @@ fun HistorialPaseosScreen(paseos: List<Paseo>, onVolver: () -> Unit) {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
                             Text(formato.format(Date(p.fecha)), style = MaterialTheme.typography.titleMedium)
-                            Text("%.0f m · %s".format(p.distanciaMetros, formatoDuracion(p.duracionSegundos)))
+                            Text("Distancia: %.0f m".format(p.distanciaMetros), style = MaterialTheme.typography.bodyLarge)
+                            Text("Duración: ${formatoDuracion(p.duracionSegundos)}")
                         }
                     }
                 }

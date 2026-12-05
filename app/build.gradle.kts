@@ -40,6 +40,7 @@ android {
 }
 
 dependencies {
+    implementation("com.google.maps.android:maps-compose:6.6.0")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.8.4")
     implementation(platform("com.google.firebase:firebase-bom:34.16.0"))

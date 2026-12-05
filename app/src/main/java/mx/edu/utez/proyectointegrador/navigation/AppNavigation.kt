@@ -20,6 +20,10 @@ import mx.edu.utez.proyectointegrador.ui.screens.MascotaFormScreen
 import mx.edu.utez.proyectointegrador.ui.screens.PaseoScreen
 import mx.edu.utez.proyectointegrador.ui.screens.RegisterScreen
 import java.util.UUID
+import android.location.Location
+import androidx.compose.runtime.LaunchedEffect
+import com.google.android.gms.maps.model.LatLng
+import kotlinx.coroutines.delay
 
 object Rutas {
     const val LOGIN = "login"
@@ -36,9 +40,7 @@ fun AppNavigation() {
     val mascotas = remember {
         mutableStateListOf(Mascota("1", "Firulais", "Perro", "Labrador", 3, 12.5))
     }
-    val paseos = remember {
-        listOf(Paseo("1", "1", 850.0, 900, System.currentTimeMillis()))
-    }
+    val paseos = remember { mutableStateListOf<Paseo>() }
 
     NavHost(navController = nav, startDestination = Rutas.LOGIN) {
 
@@ -96,14 +98,80 @@ fun AppNavigation() {
         }
 
         composable(Rutas.PASEO) {
+            var enCurso by remember { mutableStateOf(false) }
             var activo by remember { mutableStateOf(false) }
+            var mascotaId by remember { mutableStateOf("") }
+            var distancia by remember { mutableStateOf(0.0) }
+            var duracion by remember { mutableStateOf(0L) }
+            var ultimoPunto by remember { mutableStateOf<LatLng?>(null) }
+            val ruta = remember { mutableStateListOf<LatLng>() }
+
+            LaunchedEffect(activo) {
+                if (activo) {
+                    while (true) {
+                        delay(1000)
+                        duracion++
+                    }
+                }
+            }
+
             PaseoScreen(
                 mascotas = mascotas,
+                enCurso = enCurso,
                 activo = activo,
-                distanciaMetros = 0.0,
-                duracionSegundos = 0,
-                onIniciar = { activo = true },
-                onDetener = { activo = false },
+                distanciaMetros = distancia,
+                duracionSegundos = duracion,
+                ruta = ruta,
+                onUbicacion = { punto ->
+                    val anterior = ultimoPunto
+                    if (anterior == null) {
+                        ruta.add(punto)
+                        ultimoPunto = punto
+                    } else {
+                        val resultado = FloatArray(1)
+                        Location.distanceBetween(
+                            anterior.latitude, anterior.longitude,
+                            punto.latitude, punto.longitude,
+                            resultado
+                        )
+                        if (resultado[0] >= 2f) {
+                            distancia += resultado[0]
+                            ruta.add(punto)
+                            ultimoPunto = punto
+                        }
+                    }
+                },
+                onIniciar = { m ->
+                    mascotaId = m.id
+                    ruta.clear()
+                    distancia = 0.0
+                    duracion = 0
+                    ultimoPunto = null
+                    enCurso = true
+                    activo = true
+                },
+                onPausar = { activo = false },
+                onContinuar = {
+                    ultimoPunto = null
+                    activo = true
+                },
+                onGuardar = {
+                    activo = false
+                    enCurso = false
+                    paseos.add(
+                        0,
+                        Paseo(
+                            id = UUID.randomUUID().toString(),
+                            idMascota = mascotaId,
+                            distanciaMetros = distancia,
+                            duracionSegundos = duracion,
+                            fecha = System.currentTimeMillis()
+                        )
+                    )
+                    nav.navigate(Rutas.HISTORIAL) {
+                        popUpTo(Rutas.PASEO) { inclusive = true }
+                    }
+                },
                 onVolver = { nav.popBackStack() }
             )
         }
