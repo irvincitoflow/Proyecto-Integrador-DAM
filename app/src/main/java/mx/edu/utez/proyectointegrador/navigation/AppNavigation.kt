@@ -193,7 +193,11 @@ fun AppNavigation() {
         }
 
         composable(Rutas.HISTORIAL) {
-            HistorialPaseosScreen(paseos, onVolver = { nav.popBackStack() })
+            HistorialPaseosScreen(
+                paseos,
+                onEliminar = { paseos.remove(it) },
+                onVolver = { nav.popBackStack() }
+            )
         }
     }
 }

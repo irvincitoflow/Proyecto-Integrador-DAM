@@ -10,6 +10,17 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Abc
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Cake
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.CrueltyFree
+import androidx.compose.material.icons.filled.Female
+import androidx.compose.material.icons.filled.Numbers
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.Scale
+import androidx.compose.material.icons.filled.Transgender
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,9 +45,9 @@ import mx.edu.utez.proyectointegrador.data.model.Mascota
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MascotaFormScreen(
-    mascota: Mascota?,              // null = nueva
+    mascota: Mascota?,
     onGuardar: (Mascota) -> Unit,
-    onEliminar: (() -> Unit)?,      // null si es nueva
+    onEliminar: (() -> Unit)?,
     onVolver: () -> Unit
 ) {
     var nombre by remember { mutableStateOf(mascota?.nombre ?: "") }
@@ -68,7 +79,13 @@ fun MascotaFormScreen(
                 label = { Text("Nombre") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(16.dp),
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Badge,
+                        contentDescription = "Icono de nombre de mascota"
+                    )
+                }
             )
             OutlinedTextField(
                 value = especie,
@@ -76,7 +93,13 @@ fun MascotaFormScreen(
                 label = { Text("Especie") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(16.dp),
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Pets,
+                        contentDescription = "Icono de especie"
+                    )
+                }
 
             )
             OutlinedTextField(
@@ -85,7 +108,13 @@ fun MascotaFormScreen(
                 label = { Text("Raza") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(16.dp),
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Category,
+                        contentDescription = "Icono de raza"
+                    )
+                }
             )
             OutlinedTextField(
                 value = edad,
@@ -94,7 +123,13 @@ fun MascotaFormScreen(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(16.dp),
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Cake,
+                        contentDescription = "Icono de edad"
+                    )
+                }
             )
             OutlinedTextField(
                 value = peso,
@@ -103,7 +138,13 @@ fun MascotaFormScreen(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(16.dp),
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Scale,
+                        contentDescription = "Icono de peso"
+                    )
+                }
             )
 
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
