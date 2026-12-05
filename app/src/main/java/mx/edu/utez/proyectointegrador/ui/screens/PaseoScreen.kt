@@ -8,10 +8,8 @@ import android.location.LocationListener
 import android.location.LocationManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,7 +20,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -52,7 +49,7 @@ import mx.edu.utez.proyectointegrador.data.model.Mascota
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaseoScreen(
-    mascotas: List<Mascota>,
+    mascota: Mascota,
     enCurso: Boolean,
     activo: Boolean,
     distanciaMetros: Double,
@@ -65,7 +62,6 @@ fun PaseoScreen(
     onGuardar: () -> Unit,
     onVolver: () -> Unit
 ) {
-    var seleccionada by remember { mutableStateOf<Mascota?>(null) }
     var concedido by remember { mutableStateOf(false) }
     var posicion by remember { mutableStateOf<LatLng?>(null) }  // última ubicación conocida
     val contexto = LocalContext.current
@@ -143,6 +139,7 @@ fun PaseoScreen(
         posicion?.let { cameraPosition.animate(CameraUpdateFactory.newLatLng(it)) }
     }
 
+    // Solo al EMPEZAR el paseo mete la posición actual como primer punto (al continuar de una pausa no)
     LaunchedEffect(enCurso) {
         if (enCurso) posicion?.let { onUbicacionActual(it) }
     }
@@ -161,24 +158,7 @@ fun PaseoScreen(
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
 
-            if (!enCurso) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text("¿Quién sale a pasear?", style = MaterialTheme.typography.titleMedium)
-                    mascotas.forEach { m ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clickable { seleccionada = m },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(selected = seleccionada?.id == m.id, onClick = { seleccionada = m })
-                            Text(m.nombre)
-                        }
-                    }
-                }
-            }
-
+            // El mapa ocupa todo el espacio sobrante
             GoogleMap(
                 modifier = Modifier.weight(1f),
                 cameraPositionState = cameraPosition,
@@ -201,15 +181,15 @@ fun PaseoScreen(
             ) {
                 Text(formatoDuracion(duracionSegundos), style = MaterialTheme.typography.displayMedium)
                 Text("%.0f m recorridos".format(distanciaMetros), style = MaterialTheme.typography.titleMedium)
+
                 Button(
                     onClick = {
                         when {
-                            !enCurso -> seleccionada?.let(onIniciar)
-                            activo -> onPausar()
-                            else -> onContinuar()
+                            !enCurso -> onIniciar(mascota) // no hay paseo: iniciar con la mascota ya elegida
+                            activo -> onPausar()           // corriendo: pausar
+                            else -> onContinuar()          // en pausa: continuar
                         }
                     },
-                    enabled = enCurso || seleccionada != null,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(

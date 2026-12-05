@@ -1,6 +1,8 @@
 package mx.edu.utez.proyectointegrador.navigation
 
+import android.location.Location
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +13,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.google.android.gms.maps.model.LatLng
+import kotlinx.coroutines.delay
 import mx.edu.utez.proyectointegrador.data.model.Mascota
 import mx.edu.utez.proyectointegrador.data.model.Paseo
 import mx.edu.utez.proyectointegrador.ui.screens.HistorialPaseosScreen
@@ -19,18 +23,16 @@ import mx.edu.utez.proyectointegrador.ui.screens.LoginScreen
 import mx.edu.utez.proyectointegrador.ui.screens.MascotaFormScreen
 import mx.edu.utez.proyectointegrador.ui.screens.PaseoScreen
 import mx.edu.utez.proyectointegrador.ui.screens.RegisterScreen
+import mx.edu.utez.proyectointegrador.ui.screens.SeleccionMascotaScreen
 import java.util.UUID
-import android.location.Location
-import androidx.compose.runtime.LaunchedEffect
-import com.google.android.gms.maps.model.LatLng
-import kotlinx.coroutines.delay
 
 object Rutas {
     const val LOGIN = "login"
     const val REGISTRO = "registro"
     const val HOME = "home"
     const val FORM = "form/{id}"
-    const val PASEO = "paseo"
+    const val SELECCION = "seleccion"
+    const val PASEO = "paseo/{id}"
     const val HISTORIAL = "historial"
 }
 
@@ -67,7 +69,7 @@ fun AppNavigation() {
                 mascotas = mascotas,
                 onAgregar = { nav.navigate("form/nuevo") },
                 onEditar = { nav.navigate("form/${it.id}") },
-                onPaseo = { nav.navigate(Rutas.PASEO) },
+                onPaseo = { nav.navigate(Rutas.SELECCION) },
                 onHistorial = { nav.navigate(Rutas.HISTORIAL) },
                 onLogout = {
                     nav.navigate(Rutas.LOGIN) { popUpTo(Rutas.HOME) { inclusive = true } }
@@ -97,7 +99,21 @@ fun AppNavigation() {
             )
         }
 
-        composable(Rutas.PASEO) {
+        composable(Rutas.SELECCION) {
+            SeleccionMascotaScreen(
+                mascotas = mascotas,
+                onContinuar = { m -> nav.navigate("paseo/${m.id}") },
+                onVolver = { nav.popBackStack() }
+            )
+        }
+
+        composable(
+            Rutas.PASEO,
+            arguments = listOf(navArgument("id") { type = NavType.StringType })
+        ) { entry ->
+            val id = entry.arguments?.getString("id")
+            val mascota = mascotas.find { it.id == id } ?: return@composable
+
             var enCurso by remember { mutableStateOf(false) }
             var activo by remember { mutableStateOf(false) }
             var mascotaId by remember { mutableStateOf("") }
@@ -116,7 +132,7 @@ fun AppNavigation() {
             }
 
             PaseoScreen(
-                mascotas = mascotas,
+                mascota = mascota,
                 enCurso = enCurso,
                 activo = activo,
                 distanciaMetros = distancia,
@@ -169,7 +185,7 @@ fun AppNavigation() {
                         )
                     )
                     nav.navigate(Rutas.HISTORIAL) {
-                        popUpTo(Rutas.PASEO) { inclusive = true }
+                        popUpTo(Rutas.SELECCION) { inclusive = true }
                     }
                 },
                 onVolver = { nav.popBackStack() }
