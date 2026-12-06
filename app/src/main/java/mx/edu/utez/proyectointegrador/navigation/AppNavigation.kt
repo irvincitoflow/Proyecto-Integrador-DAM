@@ -1,13 +1,17 @@
 package mx.edu.utez.proyectointegrador.navigation
 
 import android.location.Location
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -15,8 +19,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.google.android.gms.maps.model.LatLng
 import kotlinx.coroutines.delay
-import mx.edu.utez.proyectointegrador.data.model.Mascota
-import mx.edu.utez.proyectointegrador.data.model.Paseo
 import mx.edu.utez.proyectointegrador.ui.screens.HistorialPaseosScreen
 import mx.edu.utez.proyectointegrador.ui.screens.HomeScreen
 import mx.edu.utez.proyectointegrador.ui.screens.LoginScreen
@@ -24,7 +26,9 @@ import mx.edu.utez.proyectointegrador.ui.screens.MascotaFormScreen
 import mx.edu.utez.proyectointegrador.ui.screens.PaseoScreen
 import mx.edu.utez.proyectointegrador.ui.screens.RegisterScreen
 import mx.edu.utez.proyectointegrador.ui.screens.SeleccionMascotaScreen
-import java.util.UUID
+import mx.edu.utez.proyectointegrador.ui.viewmodel.AuthViewModel
+import mx.edu.utez.proyectointegrador.ui.viewmodel.MascotaViewModel
+import mx.edu.utez.proyectointegrador.ui.viewmodel.PaseoViewModel
 
 object Rutas {
     const val LOGIN = "login"
@@ -37,19 +41,54 @@ object Rutas {
 }
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+    authVM: AuthViewModel = viewModel(),
+    mascotaVM: MascotaViewModel = viewModel(),
+    paseoVM: PaseoViewModel = viewModel()
+) {
     val nav = rememberNavController()
-    val mascotas = remember {
-        mutableStateListOf(Mascota("1", "Firulais", "Perro", "Labrador", 3, 12.5))
-    }
-    val paseos = remember { mutableStateListOf<Paseo>() }
+    val contexto = LocalContext.current
 
-    NavHost(navController = nav, startDestination = Rutas.LOGIN) {
+    val usuarioId by authVM.usuarioId.collectAsState()
+    val mascotas by mascotaVM.mascotas.collectAsState()
+    val paseos by paseoVM.paseos.collectAsState()
+
+    val mensajeAuth by authVM.mensaje.collectAsState()
+    val mensajeMascota by mascotaVM.mensaje.collectAsState()
+    val mensajePaseo by paseoVM.mensaje.collectAsState()
+
+    LaunchedEffect(mensajeAuth) {
+        mensajeAuth?.let {
+            Toast.makeText(contexto, it, Toast.LENGTH_LONG).show()
+            authVM.mensajeMostrado()
+        }
+    }
+    LaunchedEffect(mensajeMascota) {
+        mensajeMascota?.let {
+            Toast.makeText(contexto, it, Toast.LENGTH_LONG).show()
+            mascotaVM.mensajeMostrado()
+        }
+    }
+    LaunchedEffect(mensajePaseo) {
+        mensajePaseo?.let {
+            Toast.makeText(contexto, it, Toast.LENGTH_LONG).show()
+            paseoVM.mensajeMostrado()
+        }
+    }
+
+    // Si ya hay sesion guardada, arranca directo en Home
+    val inicio = remember {
+        if (authVM.usuarioId.value != null) Rutas.HOME else Rutas.LOGIN
+    }
+
+    NavHost(navController = nav, startDestination = inicio) {
 
         composable(Rutas.LOGIN) {
             LoginScreen(
-                onLogin = { _, _ ->
-                    nav.navigate(Rutas.HOME) { popUpTo(Rutas.LOGIN) { inclusive = true } }
+                onLogin = { correo, password ->
+                    authVM.login(correo, password) {
+                        nav.navigate(Rutas.HOME) { popUpTo(Rutas.LOGIN) { inclusive = true } }
+                    }
                 },
                 onIrRegistro = { nav.navigate(Rutas.REGISTRO) }
             )
@@ -57,14 +96,26 @@ fun AppNavigation() {
 
         composable(Rutas.REGISTRO) {
             RegisterScreen(
-                onRegistrar = { _, _, _, _ ->
-                    nav.navigate(Rutas.HOME) { popUpTo(Rutas.LOGIN) { inclusive = true } }
+                onRegistrar = { nombre, telefono, correo, password ->
+                    authVM.registrar(nombre, telefono, correo, password) {
+                        nav.navigate(Rutas.HOME) { popUpTo(Rutas.LOGIN) { inclusive = true } }
+                    }
                 },
                 onVolver = { nav.popBackStack() }
             )
         }
 
         composable(Rutas.HOME) {
+            val uid = usuarioId ?: return@composable
+
+            // Actualiza la lista cada 5 segundos mientras esta pantalla este abierta
+            LaunchedEffect(uid) {
+                while (true) {
+                    mascotaVM.refrescar(uid)
+                    delay(5000)
+                }
+            }
+
             HomeScreen(
                 mascotas = mascotas,
                 onAgregar = { nav.navigate("form/nuevo") },
@@ -72,6 +123,9 @@ fun AppNavigation() {
                 onPaseo = { nav.navigate(Rutas.SELECCION) },
                 onHistorial = { nav.navigate(Rutas.HISTORIAL) },
                 onLogout = {
+                    authVM.cerrarSesion()
+                    mascotaVM.limpiar()
+                    paseoVM.limpiar()
                     nav.navigate(Rutas.LOGIN) { popUpTo(Rutas.HOME) { inclusive = true } }
                 }
             )
@@ -81,20 +135,17 @@ fun AppNavigation() {
             Rutas.FORM,
             arguments = listOf(navArgument("id") { type = NavType.StringType })
         ) { entry ->
+            val uid = usuarioId ?: return@composable
             val id = entry.arguments?.getString("id")
             val mascota = mascotas.find { it.id == id }
             MascotaFormScreen(
                 mascota = mascota,
                 onGuardar = { m ->
-                    if (m.id.isEmpty()) {
-                        mascotas.add(m.copy(id = UUID.randomUUID().toString()))
-                    } else {
-                        val i = mascotas.indexOfFirst { it.id == m.id }
-                        mascotas[i] = m
-                    }
-                    nav.popBackStack()
+                    mascotaVM.guardar(uid, m) { nav.popBackStack() }
                 },
-                onEliminar = mascota?.let { m -> { mascotas.remove(m); nav.popBackStack() } },
+                onEliminar = mascota?.let { m ->
+                    { mascotaVM.eliminar(uid, m) { nav.popBackStack() } }
+                },
                 onVolver = { nav.popBackStack() }
             )
         }
@@ -111,12 +162,12 @@ fun AppNavigation() {
             Rutas.PASEO,
             arguments = listOf(navArgument("id") { type = NavType.StringType })
         ) { entry ->
+            val uid = usuarioId ?: return@composable
             val id = entry.arguments?.getString("id")
             val mascota = mascotas.find { it.id == id } ?: return@composable
 
             var enCurso by remember { mutableStateOf(false) }
             var activo by remember { mutableStateOf(false) }
-            var mascotaId by remember { mutableStateOf("") }
             var distancia by remember { mutableStateOf(0.0) }
             var duracion by remember { mutableStateOf(0L) }
             var ultimoPunto by remember { mutableStateOf<LatLng?>(null) }
@@ -157,8 +208,7 @@ fun AppNavigation() {
                         }
                     }
                 },
-                onIniciar = { m ->
-                    mascotaId = m.id
+                onIniciar = { _ ->
                     ruta.clear()
                     distancia = 0.0
                     duracion = 0
@@ -173,19 +223,11 @@ fun AppNavigation() {
                 },
                 onGuardar = {
                     activo = false
-                    enCurso = false
-                    paseos.add(
-                        0,
-                        Paseo(
-                            id = UUID.randomUUID().toString(),
-                            idMascota = mascotaId,
-                            distanciaMetros = distancia,
-                            duracionSegundos = duracion,
-                            fecha = System.currentTimeMillis()
-                        )
-                    )
-                    nav.navigate(Rutas.HISTORIAL) {
-                        popUpTo(Rutas.SELECCION) { inclusive = true }
+                    paseoVM.guardar(uid, mascota, distancia, duracion, ruta.toList()) {
+                        enCurso = false
+                        nav.navigate(Rutas.HISTORIAL) {
+                            popUpTo(Rutas.SELECCION) { inclusive = true }
+                        }
                     }
                 },
                 onVolver = { nav.popBackStack() }
@@ -193,9 +235,18 @@ fun AppNavigation() {
         }
 
         composable(Rutas.HISTORIAL) {
+            val uid = usuarioId ?: return@composable
+
+            LaunchedEffect(uid) {
+                while (true) {
+                    paseoVM.refrescar(uid)
+                    delay(5000)
+                }
+            }
+
             HistorialPaseosScreen(
                 paseos,
-                onEliminar = { paseos.remove(it) },
+                onEliminar = { paseoVM.eliminar(uid, it) },
                 onVolver = { nav.popBackStack() }
             )
         }
