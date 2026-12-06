@@ -1,5 +1,6 @@
 package mx.edu.utez.proyectointegrador.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,9 +28,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import mx.edu.utez.proyectointegrador.R
 
 @Composable
 fun RegisterScreen(
@@ -49,6 +52,10 @@ fun RegisterScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Image(
+            painter = painterResource(id = R.drawable.logo_petcare),
+            contentDescription = "Logo"
+        )
         Text("Crear cuenta", style = MaterialTheme.typography.headlineMedium)
 
         OutlinedTextField(

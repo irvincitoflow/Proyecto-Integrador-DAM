@@ -93,6 +93,10 @@ fun HistorialPaseosScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(Modifier.weight(1f)) {
+                                Text(
+                                    "Mascota: ${p.nombreMascota.ifBlank { "Sin nombre" }}",
+                                    style = MaterialTheme.typography.titleLarge
+                                )
                                 Text(formato.format(Date(p.fecha)), style = MaterialTheme.typography.titleMedium)
                                 Text("Distancia: %.0f m".format(p.distanciaMetros), style = MaterialTheme.typography.bodyLarge)
                                 Text("Duración: ${formatoDuracion(p.duracionSegundos)}")
